@@ -1,10 +1,12 @@
-# 8 bit Current Steering DAC in 65 nm CMOS
+# 8 bit Current Steering DAC in TSMC 65 nm CMOS
 
-Full custom layout of an 8 bit segmented current steering DAC, carried from schematic through DRC / LVS sign off to a taped out 1 mm × 1 mm chip.
+Full custom layout of an 8 bit segmented current steering DAC, carried from schematic through DRC / LVS sign off to a taped out 1 mm × 1 mm chip in the **TSMC 65 nm** process.
 
-| Resolution | Segmentation | Supply | Update rate | Unit cell | Current array |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| 8 bit | 3 thermometer + 5 binary | 1.2 V | 20 MHz | 6.6 × 20.57 µm | 255 active + 25 dummy |
+> **Why there are no design files here:** the TSMC 65 nm process design kit is licensed under a non disclosure agreement. Layout databases (GDS), layout screenshots, netlists, device models, rule decks, standard cell data and verification reports all contain or reveal confidential foundry information, so none of them are published. Everything in this repo is my own write up, and every diagram was redrawn from my design numbers and simplified.
+
+| Process | Resolution | Segmentation | Supply | Update rate | Unit cell | Current array |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| TSMC 65 nm | 8 bit | 3 thermometer + 5 binary | 1.2 V | 20 MHz | 6.6 × 20.57 µm | 255 active + 25 dummy |
 
 **Results:** unit cell 38% smaller than its area budget · current array 24% under budget · DRC / LVS clean on every block · binary row LVS taken from 71 to 0 discrepancies
 
@@ -108,5 +110,3 @@ docs/
 ```
 
 **Tools:** Cadence Virtuoso (schematic, Layout XL), Calibre DRC / LVS.
-
-**Not included:** the design used a foundry process under a non disclosure agreement, so this repo has no layout databases, layout screenshots, netlists, device models, rule decks or verification reports. All diagrams were redrawn from my own design numbers and are simplified.
