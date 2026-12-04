@@ -21,7 +21,7 @@ D<4:0> from input buffers
 ```
 
 * **Pre buffers** square up the input bits before the flip flops.
-* **Flip flop tile:** each bit has its own clock buffer, a D flip flop with an active low reset, and two tapered buffer chains for the true and complement outputs. The chains are sized to drive a long control line plus up to 16 switch driver inputs (bit B4). The tile is shared with the thermometer section, which uses 7 of them, so all 12 latched bits have the same flip flop and driver. The tile itself was designed by a teammate; I built the binary section around it.
+* **Flip flop tile:** each bit has its own clock buffer, a D flip flop with an active low reset, and two tapered buffer chains for the true and complement outputs. The chains are sized to drive a long control line plus up to 16 switch driver inputs (bit B4). The tile is shared with the thermometer section, which uses 7 of them, so all 12 latched bits have the same flip flop and driver. The binary section uses this shared tile as is.
 * **Shared lines:** the buffered clock and reset run along the top of the tiles.
 
 ## Control bus

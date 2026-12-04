@@ -1,49 +1,112 @@
-# 8 bit Current Steering DAC: Layout to Tapeout (65 nm CMOS)
+# 8 bit Current Steering DAC in 65 nm CMOS
 
-Physical design of an 8 bit segmented current steering DAC, taken from a transistor level schematic to a taped out 1 mm × 1 mm chip in a 65 nm CMOS process. I designed and verified the analog unit current cell, the dummy cell, the binary weighted row, the binary digital section and the routing of the full 280 cell current array.
+Full custom layout of an 8 bit segmented current steering DAC, carried from schematic through DRC / LVS sign off to a taped out 1 mm × 1 mm chip.
+
+| Resolution | Segmentation | Supply | Update rate | Unit cell | Current array |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| 8 bit | 3 thermometer + 5 binary | 1.2 V | 20 MHz | 6.6 × 20.57 µm | 255 active + 25 dummy |
+
+**Results:** unit cell 38% smaller than its area budget · current array 24% under budget · DRC / LVS clean on every block · binary row LVS taken from 71 to 0 discrepancies
+
+## Contents
+
+* [Overview](#overview)
+* [Architecture](#architecture)
+* [Unit current cell](#unit-current-cell)
+* [Array and floor plan](#array-and-floor-plan)
+* [Control bus](#control-bus)
+* [Results](#results)
+* [Design decisions](#design-decisions)
+* [Repository layout](#repository-layout)
+
+## Overview
+
+A current steering DAC turns a digital code into an output current by switching identical current sources between two outputs. Its accuracy is set almost entirely by layout: how well hundreds of nominally identical cells match, and how cleanly the control signals reach them.
+
+This repo covers the analog current array and the binary section of the chip, which I designed and verified:
+
+* the **unit current cell** and its **dummy cell**
+* the **binary weighted row** (B0 to B4)
+* the **binary digital section** that latches and drives the 5 LSBs
+* **routing of the full 280 cell array**, including the 24 line control bus
+
+The chip also contains a thermometer decoder, a bias generator and an IO pad ring, which are shown here only as blocks in the floor plan.
+
+## Architecture
 
 ![Architecture](docs/img/architecture.svg)
 
-## Highlights
+The 3 MSBs are thermometer coded: a 3 to 7 decoder turns them into 7 equal bits, each switching a full row of 32 unit cells. The 5 LSBs stay binary and switch groups of 1, 2, 4, 8 and 16 cells. Thermometer coding on the MSBs keeps large code transitions from swapping many weighted sources at once, which reduces glitches and DNL error, while the binary LSBs keep the decoder small.
 
-| | |
-| --- | --- |
-| Architecture | 8 bit segmented: 3 MSB thermometer + 5 LSB binary, differential current output |
-| Supply / clock | 1.2 V, 20 MHz update clock |
-| Unit cell | 6.6 µm × 20.57 µm, **38% smaller** than the 7 µm × 31.5 µm area budget |
-| Current array | 255 active + 25 dummy cells in 8 rows; rows and bias block **24% under** the area budget |
-| Control bus | 24 complementary control lines routed to 8 rows through one staircase trunk |
-| Verification | Calibre DRC and LVS clean on every block I owned; binary row LVS debugged from 71 to 0 discrepancies |
-| Tools | Cadence Virtuoso (schematic, Layout XL), Calibre DRC / LVS / PEX |
+Every bit is latched by its own flip flop on the clock edge, so all switches change together.
 
-## What I built
+## Unit current cell
 
-| Block | Size | Notes |
+<img src="docs/img/unit-cell.svg" alt="Unit cell" width="620">
+
+* **Stack:** PMOS current source and cascode (long channel, for matching and output impedance), a differential switch pair and its drivers, top to bottom in signal order.
+* **Pin plan:** supplies, bias and outputs all run edge to edge, so a row is built by placing cells side by side with no routing between them.
+* **Size:** 6.6 × 20.57 µm, 38% less area than the 7 × 31.5 µm budget.
+
+Full write-up: [docs/unit-cell.md](docs/unit-cell.md)
+
+## Array and floor plan
+
+![Row grid](docs/img/rows.svg)
+
+Both row types share one 35 cell grid, so rails and bias line up through all 8 rows. Dummy cells at the row ends and middle give every active cell the same neighbors.
+
+<img src="docs/img/floorplan.svg" alt="Core floor plan" width="760">
+
+The digital strip sits on the top edge, away from the current sources. The bias generator sits in the center gap so every row sees similar bias, and power runs on wide rails on both sides of the core.
+
+Full write-ups: [docs/array-and-routing.md](docs/array-and-routing.md), [docs/floorplan.md](docs/floorplan.md)
+
+## Control bus
+
+<img src="docs/img/control-bus.svg" alt="Control bus" width="620">
+
+The 12 latched bits leave the digital strip as 24 complementary lines on one metal layer, come down a single staircase trunk beside the array, and turn into a comb under each row. No control line crosses the current sources.
+
+Full write-up: [docs/binary-digital.md](docs/binary-digital.md)
+
+## Results
+
+| Item | Budget | Final | Change |
+| --- | --- | --- | --- |
+| Unit cell | 220.5 µm² | 135.8 µm² | **−38%** |
+| Total cell area (280 cells) | 62,750 µm² | 38,020 µm² | **−39%** |
+| Rows + bias block | 77,190 µm² | 58,300 µm² | **−24%** |
+| Rows + bias + control trunk | 77,190 µm² | 70,770 µm² | **−8%** |
+
+| Block | DRC | LVS |
 | --- | --- | --- |
-| Unit current cell | 6.6 × 20.57 µm | PMOS cascode current source, differential switch pair, switch drivers. Pins on the edges so cells connect by abutment. [Details](docs/unit-cell.md) |
-| Dummy cell | 6.6 × 20.57 µm | Same footprint and devices, current turned off, bias passes through. [Details](docs/unit-cell.md#dummy-cell) |
-| Binary row (B0 to B4) | 35 cells | 1, 2, 4, 8 and 16 cell groups on a 35 cell grid shared with the thermometer rows. [Details](docs/array-and-routing.md) |
-| Binary digital section | 92.7 × 18.9 µm | 5 input pre buffers and 5 flip flop tiles that latch and drive B0 to B4 and their complements. [Details](docs/binary-digital.md) |
-| Array routing | 288.6 × 269.5 µm | Integrated the binary row and 7 thermometer rows, control comb and drops, output buses, control trunk. [Details](docs/array-and-routing.md) |
+| Unit cell, dummy cell, binary row | Clean | Clean |
+| Binary digital section, current array | Clean (density fixed by chip level fill) | Clean |
 
-## Floor plan
+Verification flow and the LVS debug: [docs/verification.md](docs/verification.md)
 
-![Core floor plan](docs/img/floorplan.svg)
+## Design decisions
 
-The digital strip sits on the top edge, away from the current sources. The binary row is closest to it, the bias generator sits in the center gap of the array so every row gets similar bias, and the 24 control lines come down a single trunk on the right. More in [docs/floorplan.md](docs/floorplan.md).
+1. **Freeze the cell interface first.** Fixing the 6.6 µm pitch and the pin plan early let every larger block be built by abutment and kept LVS problems local.
+2. **One grid for every row.** The binary row's spare slot became a dummy instead of a shorter row, so all columns stay aligned.
+3. **Bias passes through dummies.** Dummy cells turn their own devices off but keep the bias straps continuous, so a dummy never breaks the row.
+4. **Control on one side.** A single trunk on the right keeps digital switching away from the current sources, at the cost of about 30 µm of width.
+5. **Uniform lines.** All 24 control lines share one layer and width, so their delay and coupling stay matched.
 
-## Design notes
+## Repository layout
 
-* [Unit cell and dummy cell](docs/unit-cell.md): device stack, pin plan, how the cell shrank from a 31.5 µm to a 20.57 µm height
-* [Array and routing](docs/array-and-routing.md): row grid, dummy placement, control comb, output buses
-* [Binary digital section](docs/binary-digital.md): pre buffers, flip flop tiles, the 24 line control bus
-* [Floor plan](docs/floorplan.md): hierarchy from chip to unit cell, area versus budget
-* [Verification and debug](docs/verification.md): DRC / LVS flow and the binary row LVS debug
+```
+README.md
+docs/
+  unit-cell.md          device stack, pin plan, dummy cell
+  array-and-routing.md  row grid, dummy placement, row routing
+  binary-digital.md     binary digital section and control bus
+  floorplan.md          hierarchy, metal plan, area versus budget
+  verification.md       DRC / LVS flow and debug
+  img/                  diagrams (SVG)
+```
 
-## What is not in this repo
+**Tools:** Cadence Virtuoso (schematic, Layout XL), Calibre DRC / LVS.
 
-This chip was designed in a foundry process under a non disclosure agreement, so the repo contains **no layout databases (GDS), layout screenshots, netlists, device models, rule decks, verification reports or standard cell data**. All diagrams were redrawn by me from my own design numbers and are simplified.
-
-## Context
-
-Built in CMU 18-620 (Design, Integration, and Tapeout of IoT Systems, Fall 2026). The full chip was a three person tapeout: the thermometer decoder and its flip flop tile, the bias generator, the IO buffers and the pad ring were done by my teammates. This repo documents my part of the chip.
+**Not included:** the design used a foundry process under a non disclosure agreement, so this repo has no layout databases, layout screenshots, netlists, device models, rule decks or verification reports. All diagrams were redrawn from my own design numbers and are simplified.
